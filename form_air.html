@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFO - Air</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background: #f8fafc; color: #1e293b; }
+        .form-input {
+            width: 100%; border-radius: 0.5rem;
+            border: 1px solid #cbd5e1; padding: 0.625rem; font-size: 0.875rem;
+            transition: all 0.2s; background-color: white;
+        }
+        select.form-input {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.5rem center;
+            background-repeat: no-repeat;
+            background-size: 1.5em 1.5em;
+            padding-right: 2.5rem;
+        }
+        .form-input:focus {
+            outline: none; border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+        .form-input:disabled {
+            background-color: #f1f5f9; cursor: not-allowed; color: #94a3b8;
+        }
+        .file-input::-webkit-file-upload-button {
+            background: #e2e8f0; border: none; padding: 4px 12px;
+            border-radius: 4px; color: #475569; font-weight: 600;
+            margin-right: 8px; cursor: pointer;
+        }
+        .card {
+            background: white; padding: 1.5rem; border-radius: 1rem;
+            border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            height: 100%;
+        }
+        .label-text { font-size: 0.8125rem; font-weight: 600; color: #64748b; margin-bottom: 0.375rem; display: block; }
+        .section-title {
+            font-size: 1rem; font-weight: 700; color: #0f172a;
+            padding-bottom: 0.75rem; border-bottom: 2px solid #f1f5f9;
+            margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            background-color: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+            transition: opacity 0.3s ease;
+        }
+        .modal-content {
+            transform: scale(0.95);
+            transition: transform 0.3s ease;
+        }
+        .modal-open .modal-content {
+            transform: scale(1);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <nav class="bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-slate-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-20 items-center">
+                <div class="flex items-center gap-3">
+                    <button onclick="history.back()" class="p-2 rounded-full hover:bg-slate-100 text-slate-500 hover:text-emerald-800 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/>
+                        </svg>
+                    </button>
+                    <span class="text-2xl font-bold tracking-tight text-emerald-800">Carbon Footprint for Organization</span>
+                </div>
+                <div class="hidden md:flex items-center gap-6">
+                    <a href="view_air.html" class="bg-emerald-100 text-emerald-700 px-4 py-2 rounded-lg font-bold hover:bg-emerald-200 transition-colors">📊 ดูประวัติการบันทึก (Air)</a>
+                    <a href="cfo_first_page.html" class="text-slate-600 hover:text-emerald-600 font-medium">หน้าแรก</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto py-8 px-4">
+        <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-4">
+                <h1 class="text-2xl font-extrabold text-slate-900">บันทึกข้อมูลเครื่องทำความเย็น (Air)</h1>
+                
+                <!-- Single Management Button -->
+                <a href="manage_air.html" class="flex items-center gap-2 px-5 py-2.5 bg-emerald-800 text-white text-sm font-bold rounded-xl hover:bg-emerald-600 transition-all shadow-md active:scale-95 group">
+                    จัดการข้อมูล
+                </a>
+            </div>
+            
+            <div id="statusIndicator" class="hidden px-4 py-2 bg-blue-50 text-blue-700 rounded-full text-sm font-medium animate-pulse">
+                กำลังประมวลผลข้อมูล...
+            </div>
+        </div>
+
+        <div id="successAlert" class="hidden mb-6 bg-emerald-50 border border-emerald-200 p-4 rounded-xl flex items-center gap-3 animate-in fade-in slide-in-from-top-4">
+            <div class="bg-emerald-500 text-white rounded-full p-1">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+            </div>
+            <p id="successMsg" class="text-emerald-800 font-semibold">บันทึกข้อมูลเรียบร้อยแล้ว!</p>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+            
+            <!-- FORM 1: บันทึกปกติ -->
+            <div class="xl:col-span-2 space-y-6">
+                <form id="dataEntryForm" class="space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- ข้อมูลสถานที่ -->
+                        <div class="card">
+                            <h2 class="section-title"><span>🏢</span> ข้อมูลสถานที่</h2>
+                            <div class="space-y-5">
+                                <div>
+                                    <label class="label-text">ระดับชั้น (Floor)</label>
+                                    <select id="floor_select" required class="form-input">
+                                        <option value="">กำลังโหลดข้อมูลชั้น...</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="label-text">ชื่อสถานที่ / ห้อง (Location / Room)</label>
+                                    <select id="location_select" required class="form-input" disabled>
+                                        <option value="">กรุณาเลือกชั้นก่อน</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ข้อมูลการจัดซื้อ -->
+                        <div class="card">
+                            <h2 class="section-title"><span>🛒</span> ข้อมูลการจัดซื้อ</h2>
+                            <div class="space-y-5">
+                                <div>
+                                    <label class="label-text">วันที่จัดซื้อ (Date of Purchase)</label>
+                                    <input type="date" id="purchase_date" class="form-input">
+                                </div>
+                                <div>
+                                    <label class="label-text">ปริมาตรที่จัดซื้อ (Volume)</label>
+                                    <div class="relative">
+                                        <input type="number" id="purchase_volume" step="0.01" placeholder="0.00" class="form-input pr-10">
+                                        <span class="absolute right-3 top-2.5 text-slate-400 text-sm">kg</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="label-text">แนบหลักฐาน (Proof of Purchase)</label>
+                                    <input type="file" id="purchase_file" class="form-input file-input text-sm text-slate-500" accept="image/*,application/pdf">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- บันทึกการเติมสารทำความเย็น -->
+                    <div class="card border-emerald-100">
+                        <h2 class="section-title text-emerald-800"><span>❄️</span> บันทึกการเติมสารทำความเย็น</h2>
+                        
+                        <div class="mb-6 p-4 bg-white rounded-lg border border-slate-200">
+                            <h3 class="text-sm font-bold text-slate-700 mb-4 border-l-4 border-emerald-500 pl-2">ข้อมูลเครื่อง (แก้ไขได้)</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="label-text">บริเวณที่ตั้ง</label>
+                                    <input type="text" id="place" class="form-input" placeholder="รอข้อมูล...">
+                                </div>
+                                <div>
+                                    <label class="label-text">ยี่ห้อ (Brand)</label>
+                                    <input type="text" id="air_brand" class="form-input" placeholder="รอข้อมูล...">
+                                </div>
+                                <div>
+                                    <label class="label-text">บีทียู (BTU)</label>
+                                    <input type="number" id="air_btu" class="form-input" placeholder="0">
+                                </div>
+                                <div>
+                                    <label class="label-text">ประเภทเครื่องปรับอากาศ</label>
+                                    <input type="text" id="air_type" class="form-input" placeholder="รอข้อมูล...">
+                                </div>
+                                <div>
+                                    <label class="label-text">ประเภทสารทำความเย็น (Refrigerant)</label>
+                                    <select id="air_refrigerant" class="form-input">
+                                        <option value="">-- เลือกสารทำความเย็น --</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="label-text">ปริมาณสารทำความเย็น (g)</label>
+                                    <input type="number" id="air_refrigerant_qty" step="0.01" class="form-input" placeholder="0.00">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-4 bg-white rounded-lg border border-slate-200">
+                            <h3 class="text-sm font-bold text-slate-700 mb-4 border-l-4 border-blue-500 pl-2">ข้อมูลการเติม</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <div>
+                                    <label class="label-text">เดือนที่เติม</label>
+                                    <select id="refill_month" required class="form-input">
+                                        <option value="">เลือกเดือน</option>
+                                        <option>มกราคม</option><option>กุมภาพันธ์</option><option>มีนาคม</option>
+                                        <option>เมษายน</option><option>พฤษภาคม</option><option>มิถุนายน</option>
+                                        <option>กรกฎาคม</option><option>สิงหาคม</option><option>กันยายน</option>
+                                        <option>ตุลาคม</option><option>พฤศจิกายน</option><option>ธันวาคม</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="label-text">วันที่เติม</label>
+                                    <input type="date" id="refill_date" required class="form-input">
+                                </div>
+                                <div>
+                                    <label class="label-text">ปริมาตรที่เติม (kg)</label>
+                                    <input type="number" id="refill_volume" step="0.01" placeholder="0.00" required class="form-input">
+                                </div>
+                                <div>
+                                    <label class="label-text">แนบหลักฐาน</label>
+                                    <input type="file" id="refill_proof" class="form-input file-input" accept="image/*,application/pdf">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6">
+                            <button type="submit" id="saveBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-bold shadow-lg transition-all flex justify-center items-center gap-2">
+                                <span id="btnLabel">บันทึกข้อมูลรายการนี้</span>
+                                <span id="spinner" class="hidden animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- FORM 2: Bulk Zero (บันทึกรายเดือนแบบไม่มีการเติม) -->
+            <div class="card overflow-hidden relative">
+                <div class="absolute top-0 right-0 p-3 opacity-10">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-600"></svg>
+                </div>
+
+                <h2 class="section-title"><span>📅</span> กรณีไม่มีการเติมทั้งเดือน</h2>
+                <p class="text-sm text-slate-600 mb-6 leading-relaxed">ใช้สำหรับบันทึกค่าเป็น <b>0 kg</b> ให้กับเครื่องปรับอากาศ <b>"ทุกเครื่อง ทุกชั้น" ในระบบ</b></p>
+                
+                <div class="space-y-5">
+                    <div>
+                        <label class="label-text">เลือกเดือนที่ไม่มีการเติม</label>
+                        <select id="bulk_month" class="form-input ring-offset-2 focus:ring-2 focus:ring-blue-500">
+                            <option value="">เลือกเดือน</option>
+                            <option>มกราคม</option><option>กุมภาพันธ์</option><option>มีนาคม</option>
+                            <option>เมษายน</option><option>พฤษภาคม</option><option>มิถุนายน</option>
+                            <option>กรกฎาคม</option><option>สิงหาคม</option><option>กันยายน</option>
+                            <option>ตุลาคม</option><option>พฤศจิกายน</option><option>ธันวาคม</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="label-text">ปริมาณการเติม (คงที่)</label>
+                        <div class="flex items-center justify-center p-3 rounded-lg border">
+                            <span class="text-xl font-bold text-emerald-600">0.00</span>
+                            <span class="ml-2 text-emerald-600  text-sm font-semibold">kg</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-4">
+                        <button type="button" id="bulkSaveBtn" onclick="handleBulkZeroSave()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-4 rounded-xl font-bold shadow-md hover:shadow-xl transform active:scale-[0.98] transition-all flex flex-col items-center justify-center gap-1 group">
+                            <span>บันทึก "0" ทุกเครื่องในเดือนนี้</span>
+                        </button>
+                    </div>
+
+                    <div id="bulkStatus" class="hidden text-center text-xs font-bold p-3 rounded-lg bg-white border shadow-sm animate-pulse"></div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Custom Modal UI -->
+    <div id="customModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div class="modal-overlay absolute inset-0"></div>
+        <div class="modal-content relative bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 overflow-hidden">
+            <div id="modalIcon" class="mb-4 flex justify-center">
+            </div>
+            <h3 id="modalTitle" class="text-xl font-bold text-slate-900 text-center mb-2"></h3>
+            <p id="modalMessage" class="text-slate-600 text-center mb-8 leading-relaxed"></p>
+            
+            <div id="modalFooter" class="flex gap-3 mt-6">
+            </div>
+        </div>
+    </div>
+
+<script>
+    const supabaseUrl = "https://ufglhklqraqudlxkylzw.supabase.co";
+    const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVmZ2xoa2xxcmFxdWRseGt5bHp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY5NTY2MzUsImV4cCI6MjA4MjUzMjYzNX0._WxWgfvgonGFmQlXfLOSuKH4QqS6sWF3GOxnNPW6si8";
+    const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+    const MAKE_WEBHOOK_URL = "https://hook.eu2.make.com/82crz4q2g9bihpovgkqj0xiiuag7cezk";
+
+    const floorSelect = document.getElementById('floor_select');
+    const locationSelect = document.getElementById('location_select');
+    const airRefrigerantInput = document.getElementById('air_refrigerant');
+
+    let emissionFactorsMap = {};
+
+    // --- Helper Functions for Custom UI ---
+    function showModal({ title, message, type = 'confirm', onConfirm = null }) {
+        const modal = document.getElementById('customModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalMessage = document.getElementById('modalMessage');
+        const modalIcon = document.getElementById('modalIcon');
+        const modalFooter = document.getElementById('modalFooter');
+
+        modalTitle.textContent = title;
+        modalMessage.textContent = message;
+        modalIcon.innerHTML = type === 'confirm' 
+            ? `<div class="bg-emerald-600 p-3 rounded-full"><svg class="w-10 h-10 text-slate-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg></div>`
+            : `<div class="bg-slate-100 p-3 rounded-full"><svg class="w-10 h-10 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg></div>`;
+
+        modalFooter.innerHTML = '';
+        if (type === 'confirm') {
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = "flex-1 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors";
+            cancelBtn.textContent = "ยกเลิก";
+            cancelBtn.onclick = () => closeModal();
+            
+            const confirmBtn = document.createElement('button');
+            confirmBtn.className = "flex-1 py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg transition-all";
+            confirmBtn.textContent = "ยืนยันการบันทึก";
+            confirmBtn.onclick = () => {
+                closeModal();
+                if (onConfirm) onConfirm();
+            };
+            
+            modalFooter.appendChild(cancelBtn);
+            modalFooter.appendChild(confirmBtn);
+        } else {
+            const okBtn = document.createElement('button');
+            okBtn.className = "w-full py-3 px-4 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl transition-colors";
+            okBtn.textContent = "ตกลง";
+            okBtn.onclick = () => closeModal();
+            modalFooter.appendChild(okBtn);
+        }
+
+        modal.classList.remove('hidden');
+        setTimeout(() => document.body.classList.add('modal-open'), 10);
+    }
+
+    function closeModal() {
+        document.body.classList.remove('modal-open');
+        setTimeout(() => document.getElementById('customModal').classList.add('hidden'), 300);
+    }
+
+    // --- Main Logic ---
+
+    async function initFloors() {
+        try {
+            const { data, error } = await supabaseClient.from('data_scope1_air').select('floor').order('floor', { ascending: true });
+            if (error) throw error;
+            const uniqueFloors = [...new Set(data.map(item => item.floor))];
+            floorSelect.innerHTML = '<option value="">กรุณาเลือกชั้น</option>';
+            uniqueFloors.forEach(f => {
+                if (f) {
+                    const opt = document.createElement('option');
+                    opt.value = f; opt.textContent = `ชั้น ${f}`;
+                    floorSelect.appendChild(opt);
+                }
+            });
+        } catch (err) { console.error(err); }
+    }
+
+    async function loadEmissionFactors() {
+        try {
+            const { data: efs, error } = await supabaseClient
+                .from('emission_factors')
+                .select('fuel_name, co2, ch4, n2o, total_co2eq')
+                .eq('category', 'Refrigerant');
+                
+            if (error) throw error;
+
+            airRefrigerantInput.innerHTML = '<option value="">เลือกสารทำความเย็น</option>';
+
+            if (efs) {
+                efs.forEach(f => {
+                    if (f.fuel_name) {
+                        emissionFactorsMap[f.fuel_name.toUpperCase()] = {
+                            co2: f.co2 || 0,
+                            ch4: f.ch4 || 0,
+                            n2o: f.n2o || 0,
+                            total_co2eq: f.total_co2eq || 0
+                        };
+                        const opt = document.createElement('option');
+                        opt.value = f.fuel_name; opt.textContent = f.fuel_name;
+                        airRefrigerantInput.appendChild(opt);
+                    }
+                });
+            }
+        } catch (err) { console.error(err); }
+    }
+
+    async function loadLocationsByFloor(selectedFloor) {
+        locationSelect.innerHTML = '<option value="">กำลังโหลด...</option>';
+        locationSelect.disabled = true;
+        try {
+            const { data, error } = await supabaseClient.from('data_scope1_air').select('location').eq('floor', selectedFloor).order('location', { ascending: true });
+            if (error) throw error;
+            locationSelect.innerHTML = '<option value="">กรุณาเลือกสถานที่</option>';
+            if (data.length > 0) {
+                locationSelect.disabled = false;
+                [...new Set(data.map(item => item.location))].forEach(loc => {
+                    const opt = document.createElement('option');
+                    opt.value = loc; opt.textContent = loc;
+                    locationSelect.appendChild(opt);
+                });
+            }
+        } catch (err) { console.error(err); }
+    }
+
+    async function loadAirDetails(floor, location) {
+        try {
+            const { data, error } = await supabaseClient.from('data_scope1_air').select('*').eq('floor', floor).eq('location', location).limit(1).single();
+            if (error) throw error;
+            if (data) {
+                document.getElementById('air_brand').value = data.brand || '';
+                document.getElementById('place').value = data.place || '';
+                document.getElementById('air_btu').value = data.btu || '';
+                document.getElementById('air_type').value = data.air_type || '';
+                if (data.refrigerant) airRefrigerantInput.value = data.refrigerant;
+                document.getElementById('air_refrigerant_qty').value = data.refrigerant_quantity || '';
+            }
+        } catch (err) { console.error(err); }
+    }
+
+    async function uploadToStorage(file, folder) {
+        if (!file) return null;
+        try {
+            const fileExt = file.name.split('.').pop();
+            const fileName = `air_${Date.now()}.${fileExt}`;
+            const filePath = `${folder}/${fileName}`;
+            const { error } = await supabaseClient.storage.from('images').upload(filePath, file);
+            if (error) throw error;
+            return supabaseClient.storage.from('images').getPublicUrl(filePath).data.publicUrl;
+        } catch (err) { return null; }
+    }
+
+    // ฟังก์ชัน: บันทึกข้อมูลแบบเหมา 0
+    async function handleBulkZeroSave() {
+        const month = document.getElementById('bulk_month').value;
+        
+        if (!month) {
+            showModal({
+                title: 'กรุณาเลือกเดือน',
+                message: 'กรุณาเลือกเดือนที่คุณต้องการบันทึกข้อมูลแบบไม่มีการเติมสารทำความเย็นก่อนดำเนินการต่อ',
+                type: 'alert'
+            });
+            return;
+        }
+
+        showModal({
+            title: 'ยืนยันการบันทึกข้อมูล',
+            message: `คุณแน่ใจหรือไม่ว่าต้องการบันทึกปริมาณการเติมเป็น 0.00 kg ให้กับเครื่องปรับอากาศ "ทุกเครื่อง" ในเดือน ${month}?`,
+            type: 'confirm',
+            onConfirm: async () => {
+                const btn = document.getElementById('bulkSaveBtn');
+                const status = document.getElementById('bulkStatus');
+                btn.disabled = true;
+                status.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-600', 'bg-red-50', 'text-red-600');
+                status.classList.add('bg-blue-50', 'text-blue-600', 'border-blue-100');
+                status.textContent = "กำลังเชื่อมต่อฐานข้อมูล...";
+
+                try {
+                    const { data: allAir, error: airError } = await supabaseClient.from('data_scope1_air').select('*');
+                    if (airError) throw airError;
+
+                    if (!allAir || allAir.length === 0) {
+                        throw new Error("ไม่พบข้อมูลทะเบียนเครื่องปรับอากาศในระบบ");
+                    }
+
+                    status.textContent = `กำลังประมวลผลข้อมูล ${allAir.length} เครื่อง...`;
+
+                    const refillDate = new Date().toISOString().split('T')[0];
+                    const payloads = allAir.map(unit => {
+                        const refType = unit.refrigerant ? unit.refrigerant.toUpperCase() : '';
+                        const factors = emissionFactorsMap[refType] || { co2: 0, ch4: 0, n2o: 0, total_co2eq: 0 };
+                        
+                        return {
+                            floor: unit.floor,
+                            location: unit.location,
+                            place: unit.place,
+                            brand: unit.brand,
+                            btu: unit.btu,
+                            refrigerant: unit.refrigerant,
+                            air_type: unit.air_type,
+                            month: month,
+                            refill_date: refillDate,
+                            refrigerant_quantity: unit.refrigerant_quantity,
+                            refill_qty: 0,
+                            ef_co2: factors.co2,
+                            ef_ch4: factors.ch4,
+                            ef_n2o: factors.n2o,
+                            ef: factors.total_co2eq,
+                            total_co2: 0,
+                            total_ch4: 0,
+                            total_n2o: 0,
+                            total_ef: 0,
+                            file_url: null,
+                        };
+                    });
+
+                    const { error: insertError } = await supabaseClient.from('scope1_air').insert(payloads);
+                    if (insertError) throw insertError;
+
+                    // Webhook for Bulk Save
+                    if (MAKE_WEBHOOK_URL) {
+                        try {
+                            await fetch(MAKE_WEBHOOK_URL, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    type: 'air_bulk_zero',
+                                    month: month,
+                                    total_records: payloads.length,
+                                    scope1_data: payloads,
+                                    timestamp: new Date().toISOString()
+                                })
+                            });
+                        } catch (webhookError) {
+                            console.error("Bulk webhook error:", webhookError);
+                        }
+                    }
+
+                    status.textContent = `✅ บันทึก 0 kg สำเร็จ (${allAir.length} รายการ)`;
+                    status.classList.replace('bg-blue-50', 'bg-emerald-50');
+                    status.classList.replace('text-blue-600', 'text-emerald-600');
+                    status.classList.replace('border-blue-100', 'border-emerald-100');
+                    
+                    document.getElementById('successAlert').classList.remove('hidden');
+                    document.getElementById('successMsg').textContent = `บันทึกข้อมูลเดือน ${month} เรียบร้อยแล้ว!`;
+                    
+                    setTimeout(() => {
+                        status.classList.add('hidden');
+                        document.getElementById('successAlert').classList.add('hidden');
+                    }, 5000);
+
+                } catch (err) {
+                    console.error(err);
+                    status.textContent = "❌ ข้อผิดพลาด: " + err.message;
+                    status.classList.replace('bg-blue-50', 'bg-red-50');
+                    status.classList.replace('text-blue-600', 'text-red-600');
+                    status.classList.replace('border-blue-100', 'border-red-100');
+                } finally {
+                    btn.disabled = false;
+                }
+            }
+        });
+    }
+
+    floorSelect.addEventListener('change', e => e.target.value ? loadLocationsByFloor(e.target.value) : null);
+    locationSelect.addEventListener('change', e => (floorSelect.value && e.target.value) ? loadAirDetails(floorSelect.value, e.target.value) : null);
+
+    document.getElementById('dataEntryForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const saveBtn = document.getElementById('saveBtn');
+        const spinner = document.getElementById('spinner');
+        const btnLabel = document.getElementById('btnLabel');
+
+        saveBtn.disabled = true; spinner.classList.remove('hidden'); btnLabel.textContent = "กำลังบันทึก...";
+
+        try {
+            const refrigerant = airRefrigerantInput.value;
+            const refillVolume = parseFloat(document.getElementById('refill_volume').value) || 0;
+            const factors = emissionFactorsMap[refrigerant.toUpperCase()] || { co2: 0, ch4: 0, n2o: 0, total_co2eq: 0 };
+            
+            const total_co2 = refillVolume * factors.co2;
+            const total_ch4 = refillVolume * factors.ch4;
+            const total_n2o = refillVolume * factors.n2o;
+            const total_ef = refillVolume * factors.total_co2eq; 
+
+            const [proofUrl, purchaseUrl] = await Promise.all([
+                uploadToStorage(document.getElementById('refill_proof').files[0], 'scope1_fugitive'),
+                uploadToStorage(document.getElementById('purchase_file').files[0], 'purchase_air')
+            ]);
+
+            let procurementPayload = null;
+            if (document.getElementById('purchase_date').value) {
+                procurementPayload = {
+                    purchase_date: document.getElementById('purchase_date').value,
+                    purchase_vol: parseFloat(document.getElementById('purchase_volume').value) || 0,
+                    file_url: purchaseUrl,
+                    category: 'air'
+                };
+                await supabaseClient.from('procurement_information').insert([procurementPayload]);
+            }
+
+            const payload = {
+                floor: floorSelect.value,
+                location: locationSelect.value,
+                place: document.getElementById('place').value,
+                brand: document.getElementById('air_brand').value,
+                btu: document.getElementById('air_btu').value,
+                refrigerant: refrigerant,
+                air_type: document.getElementById('air_type').value,
+                month: document.getElementById('refill_month').value,
+                refill_date: document.getElementById('refill_date').value,
+                refrigerant_quantity: document.getElementById('air_refrigerant_qty').value,
+                refill_qty: refillVolume,
+                ef_co2: factors.co2,
+                ef_ch4: factors.ch4,
+                ef_n2o: factors.n2o,
+                ef: factors.total_co2eq,
+                total_co2: total_co2,
+                total_ch4: total_ch4,
+                total_n2o: total_n2o,
+                total_ef: total_ef,
+                file_url: proofUrl
+            };
+
+            const { error } = await supabaseClient.from('scope1_air').insert([payload]);
+            if (error) throw error;
+
+            // Webhook for Single Save
+            if (MAKE_WEBHOOK_URL) {
+                try {
+                    await fetch(MAKE_WEBHOOK_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            type: 'air_single_save',
+                            data: payload,
+                            procurement: procurementPayload,
+                            timestamp: new Date().toISOString()
+                        })
+                    });
+                } catch (webhookError) {
+                    console.error("Single webhook error:", webhookError);
+                }
+            }
+
+            document.getElementById('successAlert').classList.remove('hidden');
+            document.getElementById('successMsg').textContent = "บันทึกข้อมูลเรียบร้อยแล้ว!";
+            document.getElementById('refill_volume').value = '';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            setTimeout(() => document.getElementById('successAlert').classList.add('hidden'), 3000);
+
+        } catch (err) { 
+            showModal({ title: 'เกิดข้อผิดพลาด', message: err.message, type: 'alert' });
+        } finally { 
+            saveBtn.disabled = false; spinner.classList.add('hidden'); btnLabel.textContent = "บันทึกข้อมูลรายการนี้"; 
+        }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => { initFloors(); loadEmissionFactors(); });
+</script>
+</body>
+</html>
